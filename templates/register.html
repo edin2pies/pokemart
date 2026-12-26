@@ -1,42 +1,20 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% from '_fields.html' import field %}
+{% from '_ui.html' import mark, icon with context %}
+{% block title %}Create account · Pokémart{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h2 class="text-center">Register</h2>
-    <form method="POST">
-        {{ form.hidden_tag() }}
-        <div class="form-group">
-            {{ form.username.label(class="form-label") }}
-            {{ form.username(class="form-control") }}
-            {% for error in form.username.errors %}
-                <span class="error text-danger">{{ error }}</span>
-            {% endfor %}
-        </div>
-
-        <div class="form-group">
-            {{ form.email.label(class="form-label") }}
-            {{ form.email(class="form-control") }}
-            {% for error in form.email.errors %}
-                <span class="error text-danger">{{ error }}</span>
-            {% endfor %}
-        </div>
-
-        <div class="form-group">
-            {{ form.password.label(class="form-label") }}
-            {{ form.password(class="form-control") }}
-            {% for error in form.password.errors %}
-                <span class="error text-danger">{{ error }}</span>
-            {% endfor %}
-        </div>
-
-        <div class="form-group">
-            {{ form.confirm_password.label(class="form-label") }}
-            {{ form.confirm_password(class="form-control") }}
-            {% for error in form.confirm_password.errors %}
-                <span class="error text-danger">{{ error }}</span>
-            {% endfor %}
-        </div>
-
-        <button type="submit" class="btn btn-primary">Register</button>
+<div class="auth-layout">
+  <aside class="auth-aside"><div class="auth-mark">{{ mark() }}</div><p class="eyebrow">Pokémart exchange</p><h2>Start your collection.</h2><p>Create an account to list cards and participate in auctions.</p></aside>
+  <section class="auth-panel"><p class="eyebrow section-eyebrow">New account</p><h1>Join Pokémart</h1><p class="page-intro">Create your collector account.</p>
+    <form method="post" class="stack-form">
+      {{ form.hidden_tag() }}
+      {{ field(form.username, placeholder='Choose a username') }}
+      {{ field(form.email, placeholder='you@example.com') }}
+      {{ field(form.password, hint='Use at least 6 characters.', placeholder='Create a password') }}
+      {{ field(form.confirm_password, placeholder='Repeat your password') }}
+      <button class="button button-primary button-full" type="submit">Create account {{ icon('arrow', 18) }}</button>
     </form>
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  </section>
 </div>
 {% endblock %}

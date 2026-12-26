@@ -1,62 +1,84 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% from '_ui.html' import icon, artwork with context %}
 {% block content %}
-<div class="container mt-4">
-    <h1 class="text-center">Active Pokémon Listings</h1>
-
-    <!-- Filter Form -->
-    <form method="GET" class="mb-4" id="filterForm">
-        <div class="row">
-            <div class="col-md-4">
-                <input type="text" name="name" placeholder="Search by name" class="form-control" 
-                       value="{{ request.args.get('name', '') }}">
-            </div>
-            <div class="col-md-4">
-                <select name="price_range" class="form-control" onchange="this.form.submit()">
-                    <option value="">Select Price Range</option>
-                    <option value="0-5" {% if request.args.get('price_range') == '0-5' %}selected{% endif %}>Up to $5.00</option>
-                    <option value="5-10" {% if request.args.get('price_range') == '5-10' %}selected{% endif %}>$5.00 - $10.00</option>
-                    <option value="10-20" {% if request.args.get('price_range') == '10-20' %}selected{% endif %}>$10.00 - $20.00</option>
-                    <option value="20-50" {% if request.args.get('price_range') == '20-50' %}selected{% endif %}>$20.00 - $50.00</option>
-                    <option value="50+" {% if request.args.get('price_range') == '50+' %}selected{% endif %}>Over $50.00</option>
-                </select>
-            </div>
-        </div>
-        <button type="button" class="btn btn-secondary mt-2" onclick="clearFilters()">Clear Filters</button>
-    </form>
-    
-    <div class="text-center mb-4">
-        {% if cards.has_prev %}
-            <a href="{{ url_for('index', page=cards.prev_num, name=request.args.get('name', ''), price_range=request.args.get('price_range', '')) }}" class="btn btn-secondary">Previous</a>
-        {% endif %}
-        <span>Page {{ cards.page }} of {{ cards.pages }}</span>
-        {% if cards.has_next %}
-            <a href="{{ url_for('index', page=cards.next_num, name=request.args.get('name', ''), price_range=request.args.get('price_range', '')) }}" class="btn btn-secondary">Next</a>
-        {% endif %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow hero-eyebrow"><span class="eyebrow-line"></span> The collector marketplace</p>
+    <h1 id="hero-title">A home for <em>card collectors.</em></h1>
+    <p>Discover Pokémon cards, explore auctions, and find your next addition to the collection.</p>
+    <div class="hero-actions">
+      <a class="button button-light" href="#explore">Explore listings {{ icon('arrow', 18) }}</a>
+      <a class="hero-link" href="{{ url_for('add_card') if current_user.is_authenticated else url_for('register') }}">Start selling {{ icon('arrow', 16) }}</a>
     </div>
-    
-    <div class="row">
-        {% for card in cards %}
-        <div class="col-md-3 mb-4">
-            <div class="card">
-                <img src="{{ card.image_url }}" class="card-img-top" alt="{{ card.name }}">
-                <div class="card-body">
-                    <h5 class="card-title">{{ card.name }}</h5>
-                    <p class="card-text">Buy-out Price: ${{ "%.2f"|format(card.buy_out_price) }}</p>
-                    <a href="{{ url_for('card_detail', card_id=card.id) }}" class="btn btn-primary">View Details</a>
-                </div>
-            </div>
-        </div>
+  </div>
+  <div class="hero-illustration">{% include '_hero_art.html' %}</div>
+</section>
+
+<section class="explore-section" id="explore" aria-labelledby="explore-title">
+  <div class="section-heading">
+    <div><p class="eyebrow section-eyebrow">Marketplace</p><h2 id="explore-title">Explore listings</h2></div>
+    <span class="result-count">{{ cards.total }} {{ 'listing' if cards.total == 1 else 'listings' }}</span>
+  </div>
+  <form class="filter-bar" method="get" action="{{ url_for('index') }}" role="search">
+    <div class="filter-search">
+      <label for="search-name">Search cards</label>
+      <div class="input-icon">{{ icon('search', 19) }}<input id="search-name" name="name" type="search" placeholder="Search by Pokémon name" value="{{ request.args.get('name', '') }}"></div>
+    </div>
+    <div class="filter-field">
+      <label for="price-range">Price range</label>
+      <select id="price-range" name="price_range">
+        {% for value, label in [('', 'Any price'), ('0-5', 'Up to $5'), ('5-10', '$5 – $10'), ('10-20', '$10 – $20'), ('20-50', '$20 – $50'), ('50+', 'Over $50')] %}
+          <option value="{{ value }}" {{ 'selected' if request.args.get('price_range', '') == value else '' }}>{{ label }}</option>
         {% endfor %}
+      </select>
     </div>
-</div>
-
-<script>
-    function clearFilters() {
-        document.querySelector('input[name="name"]').value = '';
-        document.querySelector('select[name="price_range"]').value = '';
-        // Submit the form to refresh the page with cleared filters
-        document.getElementById('filterForm').submit();
-    }
-</script>
-
+    <div class="filter-field">
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        {% for value, label in [('newest', 'Newest first'), ('price-low', 'Price: low to high'), ('price-high', 'Price: high to low')] %}
+          <option value="{{ value }}" {{ 'selected' if sort == value else '' }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="button button-primary filter-submit" type="submit">Apply filters</button>
+    {% if request.args.get('name') or request.args.get('price_range') or sort != 'newest' %}
+      <a class="clear-filters" href="{{ url_for('index') }}">Clear</a>
+    {% endif %}
+  </form>
+  {% if cards.items %}
+    <div class="listing-grid">
+      {% for card in cards.items %}
+        <article class="listing-card">
+          <a class="listing-art-link" href="{{ url_for('card_detail', card_id=card.id) }}" aria-label="View {{ card.name }}">
+            {{ artwork(card, card.id) }}
+            {% if card.stock < 1 %}<span class="art-badge badge-muted">Sold out</span>
+            {% elif card.highest_bidder_id %}<span class="art-badge">{{ icon('clock', 14) }} Bid active</span>
+            {% else %}<span class="art-badge"><span class="status-dot"></span> Available</span>{% endif %}
+          </a>
+          <div class="listing-body">
+            <div class="listing-title-row"><h3><a href="{{ url_for('card_detail', card_id=card.id) }}">{{ card.name }}</a></h3>
+              <a class="round-link" href="{{ url_for('card_detail', card_id=card.id) }}" aria-label="View {{ card.name }}">{{ icon('arrow', 18) }}</a>
+            </div>
+            <p class="listing-meta">Sold by {{ card.seller.username }}</p>
+            <div class="listing-price"><span>Buy-out price</span><strong>${{ '%.2f'|format(card.buy_out_price) }}</strong></div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon('cards', 28) }}</div>
+      <h3>{{ 'No matching listings' if request.args.get('name') or request.args.get('price_range') else 'No cards listed yet' }}</h3>
+      <p>{{ 'Try a different search or clear your filters.' if request.args.get('name') or request.args.get('price_range') else 'The marketplace is ready for its first listing.' }}</p>
+      <a class="button button-secondary" href="{{ url_for('index') if request.args.get('name') or request.args.get('price_range') else url_for('add_card') }}">{{ 'Clear filters' if request.args.get('name') or request.args.get('price_range') else 'List a card' }}</a>
+    </div>
+  {% endif %}
+  {% if cards.pages > 1 %}
+    <nav class="pagination" aria-label="Listing pages">
+      {% if cards.has_prev %}<a class="button button-secondary" href="{{ url_for('index', page=cards.prev_num, name=request.args.get('name', ''), price_range=request.args.get('price_range', ''), sort=sort) }}">{{ icon('back', 16) }} Previous</a>{% endif %}
+      <span>Page {{ cards.page }} of {{ cards.pages }}</span>
+      {% if cards.has_next %}<a class="button button-secondary" href="{{ url_for('index', page=cards.next_num, name=request.args.get('name', ''), price_range=request.args.get('price_range', ''), sort=sort) }}">Next {{ icon('arrow', 16) }}</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
 {% endblock %}

@@ -5,6 +5,7 @@ from forms import RegistrationForm, LoginForm, CardForm
 from flask_login import login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 import json
+import re
 from sqlalchemy import update, delete, or_
 from sqlalchemy.exc import IntegrityError
 
@@ -54,14 +55,21 @@ def index():
             min_price, max_price = ranges[price_range]
             query = query.filter(Card.buy_out_cents >= min_price * 100, Card.buy_out_cents <= max_price * 100)
 
-    # Sort the query results by price (low to high)
-    query = query.order_by(Card.buy_out_cents.asc())
+    sort = request.args.get('sort', 'newest')
+    ordering = {
+        'newest': Card.id.desc(),
+        'price-low': Card.buy_out_cents.asc(),
+        'price-high': Card.buy_out_cents.desc(),
+    }
+    if sort not in ordering:
+        sort = 'newest'
+    query = query.order_by(ordering[sort], Card.id.desc())
 
     # Paginate the results
     page = max(1, request.args.get('page', 1, type=int))
     cards = query.paginate(page=page, per_page=12)
 
-    return render_template('index.html', cards=cards)
+    return render_template('index.html', cards=cards, sort=sort)
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -111,20 +119,21 @@ def add_card():
     with open('pokemon_data.json') as f:
         pokemon_data = json.load(f)
 
-    form.pokemon_name.choices = [(pokemon['name'], pokemon['name']) for pokemon in pokemon_data]
+    form.pokemon_name.choices = [('', 'Choose a Pokémon')] + [(pokemon['name'], pokemon['name']) for pokemon in pokemon_data]
 
     if form.validate_on_submit():
         price_cents = positive_cents(form.buy_out_price.data)
         if price_cents is None or form.bidding_end_time.data <= utc_now():
             flash('Enter a positive price and a future auction end date.', 'danger')
-            return render_template('add_card.html', form=form)
+            return render_template('add_card.html', form=form, pokemon_data=pokemon_data)
         # Use the form data to create a new card
         card = Card(
             name=form.pokemon_name.data,  # Get selected Pokémon name
             description=form.description.data,
             buy_out_cents=price_cents,
             bidding_end_time=form.bidding_end_time.data,
-            image_url=form.image_url.data,
+            image_url=form.image_url.data or 'https://img.pokemondb.net/artwork/' + re.sub(
+                r'[^a-z0-9-]+', '-', form.pokemon_name.data.lower()).strip('-') + '.jpg',
             stock=form.stock.data,
             seller_id=current_user.id
         )
@@ -133,7 +142,7 @@ def add_card():
         flash('Card listed successfully!', 'success')
         return redirect(url_for('index'))
 
-    return render_template('add_card.html', form=form)
+    return render_template('add_card.html', form=form, pokemon_data=pokemon_data)
 
 @app.route('/buy/<int:card_id>', methods=['POST'])
 @login_required

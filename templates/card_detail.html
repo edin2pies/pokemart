@@ -1,55 +1,44 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% from '_ui.html' import icon, artwork, csrf with context %}
+{% block title %}{{ card.name }} · Pokémart{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-md-6">
-            <img src="{{ card.image_url }}" class="img-fluid" alt="{{ card.name }}">
-        </div>
-        <div class="col-md-6">
-            <h2 class="card-title">{{ card.name }}</h2>
-            <p class="card-text">Description: {{ card.description }}</p>
-            <p class="card-text">Buy-out Price: ${{ "%.2f"|format(card.buy_out_price) }}</p>
-            <p class="card-text">Current Highest Bid: 
-                {% if card.highest_bid is not none %}
-                    ${{ "%.2f"|format(card.highest_bid) }}
-                {% else %}
-                    No bids placed yet.
-                {% endif %}
-            </p>
-            <p class="card-text">Highest Bidder: 
-                {% if card.highest_bidder_id %}
-                    {{ card.highest_bidder.username }} <!-- Assuming User model has a username field -->
-                {% else %}
-                    No bids placed yet.
-                {% endif %}
-            </p>
-            <p class="card-text">Bidding Ends On: 
-                {% if card.bidding_end_time %}
-                    {{ card.bidding_end_time.strftime('%Y-%m-%d') }} <!-- Format the date as desired -->
-                {% else %}
-                    Bidding has not started yet.
-                {% endif %}
-            </p>
-            <p class="card-text">Seller: {{ card.seller.username }}</p>
-
-            {% if current_user.is_authenticated and current_user.id != card.seller_id %}
-            {% if card.stock > 0 and not card.highest_bidder_id %}
-            <form action="{{ url_for('buy_card', card_id=card.id) }}" method="POST" class="mt-2">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label for="quantity">Quantity:</label>
-                <input type="number" name="quantity" id="quantity" min="1" max="{{ card.stock }}" value="1" required>
-                <button type="submit" class="btn btn-primary">Buy now</button>
-            </form>
-            {% endif %}
-            <!-- Bidding section -->
-            <form action="{{ url_for('place_bid', card_id=card.id) }}" method="POST" class="mt-2">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label for="bid_amount">Place a Bid:</label>
-                <input type="number" name="bid_amount" id="bid_amount" min="0" class="form-control mb-2" required>
-                <button type="submit" class="btn btn-success">Submit Bid</button>
-            </form>
-            {% endif %}
-        </div>
+<a class="back-link" href="{{ url_for('index') }}">{{ icon('back', 17) }} Back to listings</a>
+<section class="detail-layout">
+  <div class="detail-art">{{ artwork(card, card.id) }}</div>
+  <div class="detail-content">
+    <p class="eyebrow section-eyebrow">Card listing</p>
+    <h1>{{ card.name }}</h1>
+    <p class="detail-description">{{ card.description }}</p>
+    <div class="detail-facts">
+      <div><span>Seller</span><strong>{{ card.seller.username }}</strong></div>
+      <div><span>In stock</span><strong>{{ card.stock }}</strong></div>
+      <div><span>Auction ends</span><strong>{{ card.bidding_end_time.strftime('%b %d, %Y') if card.bidding_end_time else 'Not scheduled' }}</strong></div>
     </div>
-</div>
+    <div class="action-panel">
+      <div class="price-line"><div><span class="field-caption">Buy-out price</span><strong>${{ '%.2f'|format(card.buy_out_price) }}</strong></div>
+        <span class="pill">{{ card.stock }} in stock</span></div>
+      {% if card.highest_bid is not none %}<p class="bid-summary">Highest bid <strong>${{ '%.2f'|format(card.highest_bid) }}</strong> by {{ card.highest_bidder.username }}</p>{% endif %}
+      {% if not current_user.is_authenticated %}
+        <a class="button button-primary button-full" href="{{ url_for('login') }}">Log in to participate {{ icon('arrow', 18) }}</a>
+      {% elif current_user.id == card.seller_id %}
+        <a class="button button-secondary button-full" href="{{ url_for('my_listings') }}">Manage your listing</a>
+      {% elif card.stock > 0 %}
+        {% if not card.highest_bidder_id %}
+          <form class="inline-action" action="{{ url_for('buy_card', card_id=card.id) }}" method="post">
+            {{ csrf() }}
+            <div class="field"><label for="quantity">Quantity</label><input id="quantity" name="quantity" type="number" min="1" max="{{ card.stock }}" value="1" required></div>
+            <button class="button button-primary" type="submit">Buy now {{ icon('arrow', 17) }}</button>
+          </form>
+        {% endif %}
+        {% if card.bidding_end_time and card.bidding_end_time > now_utc %}
+          <form class="inline-action bid-action" action="{{ url_for('place_bid', card_id=card.id) }}" method="post">
+            {{ csrf() }}
+            <div class="field"><label for="bid-amount">Your bid ($)</label><input id="bid-amount" name="bid_amount" type="number" min="{{ (card.highest_bid_cents + 1) / 100 if card.highest_bid_cents else 0.01 }}" step="0.01" placeholder="0.00" required></div>
+            <button class="button button-secondary" type="submit">Place bid</button>
+          </form>
+        {% else %}<p class="field-hint">This auction has ended.</p>{% endif %}
+      {% else %}<p class="field-hint">This listing is sold out.</p>{% endif %}
+    </div>
+  </div>
+</section>
 {% endblock %}

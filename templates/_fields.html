@@ -1,0 +1,8 @@
+{% macro field(input, hint='', placeholder='') -%}
+<div class="field">
+  {{ input.label }}
+  {{ input(placeholder=placeholder) if placeholder else input() }}
+  {% if hint %}<p class="field-hint">{{ hint }}</p>{% endif %}
+  {% for error in input.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+</div>
+{%- endmacro %}

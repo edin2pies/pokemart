@@ -1,37 +1,32 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% from '_ui.html' import icon, artwork, csrf with context %}
+{% block title %}My listings · Pokémart{% endblock %}
 {% block content %}
-<div class="container mt-4">
-    <h1 class="text-center">My Listings</h1>
-
-    <ul class="list-group">
-        {% for card in cards %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center">
-                <img src="{{ card.image_url }}" alt="{{ card.name }}" class="img-fluid" style="width: 50px; height: auto; margin-right: 10px;">
-                <div>
-                    <h5 class="mb-1">{{ card.name }}</h5>
-                    <p class="mb-1">Price: ${{ "%.2f"|format(card.buy_out_price) }}</p>
-                </div>
-            </div>
-            <div>
-                <form action="{{ url_for('remove_listing', card_id=card.id) }}" method="POST" class="d-inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-danger btn-sm">Remove Listing</button>
-                </form>
-                <form action="{{ url_for('update_price', card_id=card.id) }}" method="POST" class="d-inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="number" name="new_price" placeholder="Enter New Price" class="form-control form-control-sm" step="0.01" required style="display:inline-block; width:auto;">
-                    <button type="submit" class="btn btn-success btn-sm">Update Price</button>
-                </form>
-            </div>
-        </li>
-        {% endfor %}
-    </ul>
-
-    {% if not cards %}
-    <div class="text-center mt-3">
-        <p>No listings found.</p>
-    </div>
-    {% endif %}
+<div class="page-heading">
+  <div><p class="eyebrow section-eyebrow">Seller studio</p><h1>My listings</h1><p class="page-intro">Manage the cards you’ve published.</p></div>
+  <a class="button button-primary" href="{{ url_for('add_card') }}">{{ icon('plus', 18) }} List a card</a>
 </div>
+{% if cards %}
+<div class="manage-list">
+  {% for card in cards %}
+  <article class="manage-row">
+    <a class="manage-art" href="{{ url_for('card_detail', card_id=card.id) }}">{{ artwork(card, card.id) }}</a>
+    <div class="manage-info"><h2><a href="{{ url_for('card_detail', card_id=card.id) }}">{{ card.name }}</a></h2><p>{{ card.stock }} in stock · ${{ '%.2f'|format(card.buy_out_price) }} buy-out</p></div>
+    <div class="manage-actions">
+      {% if not card.highest_bidder_id %}
+      <form action="{{ url_for('update_price', card_id=card.id) }}" method="post" class="inline-action">
+        {{ csrf() }}<div class="field"><label for="price-{{ card.id }}">New price ($)</label><input id="price-{{ card.id }}" name="new_price" type="number" min="0.01" step="0.01" required></div>
+        <button class="button button-secondary" type="submit">Update</button>
+      </form>
+      {% endif %}
+      <form action="{{ url_for('remove_listing', card_id=card.id) }}" method="post" data-confirm="Remove this listing?">
+        {{ csrf() }}<button class="button button-quiet" type="submit">Remove</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state"><div class="empty-icon">{{ icon('cards', 28) }}</div><h2>No listings yet</h2><p>Publish your first card to start selling.</p><a class="button button-primary" href="{{ url_for('add_card') }}">List a card {{ icon('arrow', 18) }}</a></div>
+{% endif %}
 {% endblock %}

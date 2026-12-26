@@ -1,5 +1,5 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
-from models import db, User, Card, Order
+from models import db, User, Card, Order, utc_now
 from forms import RegistrationForm, LoginForm, CardForm
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
 from flask_migrate import Migrate, upgrade
@@ -21,6 +21,10 @@ migrate = Migrate(app, db)
 login_manager = LoginManager()
 login_manager.login_view = 'login'
 login_manager.init_app(app)
+
+@app.context_processor
+def template_globals():
+    return {'now_utc': utc_now(), 'current_year': utc_now().year}
 
 @login_manager.user_loader
 def load_user(user_id):

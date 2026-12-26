@@ -1,0 +1,36 @@
+{% macro icon(name, size=20) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  {% if name == 'search' %}<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>
+  {% elif name == 'arrow' %}<path d="M4 12h15m-6-6 6 6-6 6"/>
+  {% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+  {% elif name == 'chevron' %}<path d="m6 9 6 6 6-6"/>
+  {% elif name == 'menu' %}<path d="M4 7h16M4 12h16M4 17h16"/>
+  {% elif name == 'cards' %}<rect x="7" y="3" width="13" height="17" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/>
+  {% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+  {% elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+  {% elif name == 'back' %}<path d="M20 12H5m6-6-6 6 6 6"/>
+  {% elif name == 'sort' %}<path d="M4 7h16M7 12h10m-7 5h4"/>
+  {% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro mark() -%}
+<svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <circle cx="20" cy="20" r="18" fill="#F27462"/>
+  <path d="M2 20h36a18 18 0 0 1-36 0Z" fill="#F8EDE0"/>
+  <path d="M2 20h36" stroke="#282039" stroke-width="3"/>
+  <circle cx="20" cy="20" r="6" fill="#F8EDE0" stroke="#282039" stroke-width="3"/>
+  <circle cx="20" cy="20" r="1.6" fill="#F27462"/>
+</svg>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro artwork(card, variant=0, extra='') -%}
+<div class="artwork art-{{ variant % 4 }} {{ extra }}">
+  <div class="art-placeholder" aria-hidden="true">{{ mark() }}</div>
+  {% if card.image_url %}<img src="{{ card.image_url }}" alt="{{ card.name }}" loading="lazy" data-artwork>{% endif %}
+</div>
+{%- endmacro %}

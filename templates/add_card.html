@@ -1,91 +1,29 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% from '_fields.html' import field %}
+{% from '_ui.html' import icon with context %}
+{% block title %}List a card · Pokémart{% endblock %}
 {% block content %}
-<div class="container">
-    <h2 class="mt-4">Add a new Pokémon Card</h2>
-    <form method="POST" onsubmit="return validateForm();">
-        {{ form.hidden_tag() }}
-
-        <div class="form-group">
-            {{ form.pokemon_name.label(class="form-label") }}<br>
-            {{ form.pokemon_name(class="form-control", onchange="populateDescription()") }}<br>
-        </div>
-    
-        <div class="form-group">
-            <label for="description">Description:</label><br>
-            <textarea id="description" name="description" cols="40" rows="5" readonly></textarea>
-        </div>
-
-        <div class="form-group">
-            {{ form.buy_out_price.label(class="form-label") }}<br>
-            {{ form.buy_out_price(class="form-control") }}<br>
-            {% for error in form.buy_out_price.errors %}
-                <span class="error text-danger">{{ error }}</span>
-            {% endfor %}
-        </div>
-
-        <div class="form-group">
-            {{ form.bidding_end_time.label(class="form-label") }}<br>
-            {{ form.bidding_end_time(class="form-control", type="date") }}<br>
-            {% for error in form.bidding_end_time.errors %}
-                <span class="error text-danger">{{ error }}</span>
-            {% endfor %}
-        </div>
-
-        <div class="form-group" style="display:none;">
-            {{ form.image_url.label(class="form-label") }}<br>
-            {{ form.image_url(size=64, class="form-control") }}<br>
-        </div>
-
-        <div class="form-group">
-            {{ form.stock.label(class="form-label") }}<br>
-            {{ form.stock(class="form-control") }}<br>
-            {% for error in form.stock.errors %}
-                <span class="error text-danger">{{ error }}</span>
-            {% endfor %}
-        </div>
-
-        <button type="submit" class="btn btn-primary">Add Card</button>
+<a class="back-link" href="{{ url_for('my_listings') }}">{{ icon('back', 17) }} My listings</a>
+<div class="form-layout">
+  <section class="form-panel">
+    <p class="eyebrow section-eyebrow">Seller studio</p><h1>List a card</h1>
+    <p class="page-intro">Add the card details, set a price, and choose when bidding ends.</p>
+    <form method="post" class="stack-form" data-listing-form>
+      {{ form.hidden_tag() }}
+      {{ field(form.pokemon_name) }}
+      {{ field(form.description, hint='A description is suggested when you choose a Pokémon. You can edit it.') }}
+      <div class="field-grid">{{ field(form.buy_out_price, placeholder='0.00') }}{{ field(form.stock) }}</div>
+      <div class="field">
+        {{ form.bidding_end_time.label }}
+        {{ form.bidding_end_time(type='date') }}
+        <p class="field-hint">Bidding closes at the start of this date in UTC.</p>
+        {% for error in form.bidding_end_time.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      {{ field(form.image_url, hint='Optional. Leave blank to use the default Pokémon artwork.', placeholder='https://') }}
+      <button class="button button-primary" type="submit">Publish listing {{ icon('arrow', 18) }}</button>
     </form>
+    <script type="application/json" id="pokemon-data">{{ pokemon_data|tojson }}</script>
+  </section>
+  <aside class="side-note"><span class="note-icon">{{ icon('cards', 24) }}</span><h2>Listing tips</h2><p>Choose the Pokémon, describe the card, and set a clear buy-out price. Your listing will appear in Explore once published.</p></aside>
 </div>
-
-<script>
-    let pokemonDescriptions = {};
-
-    // Fetch Pokémon data on page load
-    fetch('/api/pokemon')
-        .then(response => response.json())
-        .then(data => {
-            const select = document.getElementById("pokemon_name");
-            data.forEach(pokemon => {
-                const option = document.createElement("option");
-                option.value = pokemon.name;
-                option.textContent = pokemon.name;
-                select.appendChild(option);
-                
-                // Store the description in an object for easy access
-                pokemonDescriptions[pokemon.name] = pokemon.description;
-            });
-        });
-
-    function populateDescription() {
-        const select = document.getElementById("pokemon_name");
-        const descriptionArea = document.getElementById("description");
-        const imageUrlField = document.getElementById("image_url");
-        const selectedPokemon = select.value;
-        
-        // Populate the description area with the selected Pokémon's description
-        descriptionArea.value = selectedPokemon ? pokemonDescriptions[selectedPokemon] : '';
-
-        if (selectedPokemon) {
-            const formattedPokemonName = selectedPokemon.toLowerCase(); // Convert to lowercase for URL
-            imageUrlField.value = `https://img.pokemondb.net/artwork/${formattedPokemonName}.jpg`;
-        } else {
-            imageUrlField.value = ''; // Clear image URL if no Pokémon is selected
-        }
-    }
-
-    // Attach the event listener to the select element
-    document.getElementById("pokemon_name").addEventListener("change", populateDescription);
-</script>
-
 {% endblock %}
