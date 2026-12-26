@@ -18,7 +18,12 @@
                         </p>
                     </div>
                     <form action="{{ url_for('remove_bid', card_id=card.id) }}" method="POST" class="mb-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-danger btn-sm">Remove Bid</button>
+                    </form>
+                    <form action="{{ url_for('finalize_bid', card_id=card.id) }}" method="POST" class="mb-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success btn-sm">Finalize after auction</button>
                     </form>
                 </li>
             {% endfor %}

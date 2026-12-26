@@ -33,8 +33,17 @@
             <p class="card-text">Seller: {{ card.seller.username }}</p>
 
             {% if current_user.is_authenticated and current_user.id != card.seller_id %}
+            {% if card.stock > 0 and not card.highest_bidder_id %}
+            <form action="{{ url_for('buy_card', card_id=card.id) }}" method="POST" class="mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="quantity">Quantity:</label>
+                <input type="number" name="quantity" id="quantity" min="1" max="{{ card.stock }}" value="1" required>
+                <button type="submit" class="btn btn-primary">Buy now</button>
+            </form>
+            {% endif %}
             <!-- Bidding section -->
             <form action="{{ url_for('place_bid', card_id=card.id) }}" method="POST" class="mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <label for="bid_amount">Place a Bid:</label>
                 <input type="number" name="bid_amount" id="bid_amount" min="0" class="form-control mb-2" required>
                 <button type="submit" class="btn btn-success">Submit Bid</button>

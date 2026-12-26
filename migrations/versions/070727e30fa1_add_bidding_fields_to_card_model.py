@@ -24,6 +24,9 @@ def upgrade():
         batch_op.add_column(sa.Column('highest_bidder_id', sa.Integer(), nullable=True))
         batch_op.add_column(sa.Column('bidding_end_time', sa.DateTime(), nullable=True))
         batch_op.create_foreign_key('key_highest_bidder', 'users', ['highest_bidder_id'], ['id'])
+
+    op.execute('UPDATE cards SET buy_out_price = price')
+    with op.batch_alter_table('cards', schema=None) as batch_op:
         batch_op.drop_column('price')
 
     op.execute("UPDATE cards SET buy_out_price = 0.0 WHERE buy_out_price IS NULL")
@@ -39,9 +42,11 @@ def downgrade():
     with op.batch_alter_table('cart_items', schema=None) as batch_op:
         batch_op.add_column(sa.Column('timestamp', sa.DATETIME(), nullable=True))
 
+    op.add_column('cards', sa.Column('price', sa.Float(), nullable=True))
+    op.execute('UPDATE cards SET price = buy_out_price')
     with op.batch_alter_table('cards', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('price', sa.FLOAT(), nullable=False))
-        batch_op.drop_constraint(None, type_='foreignkey')
+        batch_op.alter_column('price', existing_type=sa.Float(), nullable=False)
+        batch_op.drop_constraint('key_highest_bidder', type_='foreignkey')
         batch_op.drop_column('bidding_end_time')
         batch_op.drop_column('highest_bidder_id')
         batch_op.drop_column('highest_bid')

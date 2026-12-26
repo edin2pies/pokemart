@@ -1,4 +1,5 @@
 import os
+import secrets
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
@@ -7,7 +8,8 @@ load_dotenv(os.path.join(basedir, '.env'))
 
 class Config:
     """Base configuration."""
-    SECRET_KEY = os.getenv('SECRET_KEY') or 'you-will-never-guess'
+    # A fresh development key avoids shipping a predictable session secret.
+    SECRET_KEY = os.getenv('SECRET_KEY') or secrets.token_hex(32)
     SQLALCHEMY_DATABASE_URI = os.getenv('SQLALCHEMY_DATABASE_URI') or \
-        'sqlite:///' + os.path.join(basedir, 'pokemon_market.db')
+        'sqlite:///pokemart-dev.sqlite'
     SQLALCHEMY_TRACK_MODIFICATIONS = False

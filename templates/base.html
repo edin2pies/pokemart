@@ -29,7 +29,10 @@
                                 <a class="nav-link" href="{{ url_for('my_listings') }}">My Listings</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+                                <form action="{{ url_for('logout') }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="nav-link btn btn-link" type="submit">Logout</button>
+                                </form>
                             </li>
                         {% else %}
                             <li class="nav-item">
